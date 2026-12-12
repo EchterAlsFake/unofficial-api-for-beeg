@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from collections.abc import Mapping
 from http.cookiejar import CookieJar
 from typing import ClassVar
-from beeg_api.account import Account, _load_browser_cookies
+from beeg_api.account import Account, Creator, _load_browser_cookies
 from base_api.modules.type_hints import DownloadReport
 from base_api import BaseCore, DownloadConfigHLS, BaseMedia, media_field
 from base_api.modules.static_functions import str_to_bool
@@ -184,6 +184,15 @@ class Client:
         self.core = core
         self.core.initialize_session()
         self.account: Account | None = None
+
+    def get_account(self, cookies: CookieJar | Mapping[str, str]) -> Account:
+        """Attach an existing session for lazy verification on its first request."""
+        self.account = Account(self.core, cookies)
+        return self.account
+
+    async def get_creator(self, url: str) -> Creator:
+        """Resolve a public Beeg creator page without using account credentials."""
+        return await Creator.from_url(self.core, url)
 
     async def login(self, cookies: CookieJar | Mapping[str, str]) -> Account:
         """Verify an existing Beeg session and attach its account to the client."""

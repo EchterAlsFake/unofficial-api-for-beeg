@@ -4,8 +4,9 @@ build-backend = "uv_build"
 
 [project]
 name = "unofficial-api-for-beeg"
-version = "1.7.6"
+version = "1.8.0"
 description = "An asynchronous Python API wrapper and scraper for beeg.com"
+readme = "README.md"
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]

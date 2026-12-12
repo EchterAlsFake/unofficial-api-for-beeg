@@ -1,8 +1,24 @@
 __all__ = [
-    "Account", "AuthenticationError", "Client", "DownloadConfigHLS", "FollowedCreator", "Video", "extract_key", "main",
+    "Account",
+    "AuthenticationError",
+    "Client",
+    "Creator",
+    "DownloadConfigHLS",
+    "FollowedCreator",
+    "SavedCollection",
+    "Video",
+    "creator_slug",
+    "extract_key",
+    "main",
 ]
 
 
-from beeg_api.account import Account, FollowedCreator
-from beeg_api.beeg_api import Client, Video, DownloadConfigHLS, main, extract_key
+from beeg_api.account import (
+    Account,
+    Creator,
+    FollowedCreator,
+    SavedCollection,
+    creator_slug,
+)
+from beeg_api.beeg_api import Client, DownloadConfigHLS, Video, extract_key, main
 from beeg_api.modules.errors import AuthenticationError

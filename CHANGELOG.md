@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 - 2026-12-12
+
+- Browse saved videos by tag with `Account.get_collections()` and `SavedCollection.videos()`.
+- Browse followed performers and studios with `Account.get_subscriptions()`, resolve public profiles with `Client.get_creator()`, and iterate their videos.
+- Verify, copy and clear account sessions. Video listings now include available titles, durations and publication dates.
+
 ## 1.7.6 - 2026-11-26
 
 - Sign in with a Beeg browser session to read saved, liked, and Watch Later videos, the Following feed, and followed creators.

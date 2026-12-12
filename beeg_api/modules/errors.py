@@ -1,24 +1,25 @@
 from base_api.modules.errors import (
-    NotFound,
-    NetworkError,
+    AccessDeniedError,
     BotDetection,
+    DownloadFailed,
+    LoginFailed,
+    NetworkError,
+    NotFound,
     ProxyError,
     UnknownNetworkError,
-    DownloadFailed,
-    AccessDeniedError,
 )
 
 
-class AuthenticationError(AccessDeniedError):
+class AuthenticationError(AccessDeniedError, LoginFailed):
     """A Beeg account session is missing, invalid, expired, or denied."""
 
 
 __all__ = [
-    "NotFound",
-    "NetworkError",
+    "AuthenticationError",
     "BotDetection",
+    "DownloadFailed",
+    "NetworkError",
+    "NotFound",
     "ProxyError",
     "UnknownNetworkError",
-    "DownloadFailed",
-    "AuthenticationError",
 ]
