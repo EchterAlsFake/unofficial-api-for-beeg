@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 — 2026-12-24
+
+- Use `Client.creator_videos(url)` to list public uploads directly from a creator URL without first fetching a profile. The method accepts `pages`, `start_page` and `iterator_config`.
+- Reuse listing data for author, tags, people, owners, publication date and thumbnail. Resolve the play URL separately from the video metadata.
+- Use `await client.get_video(url, load_playback=False)` to defer stream resolution. The default call still loads playback. If you load `"api"` directly, request `await video.load_sources("playback")` before reading stream fields, or let `video.download()` resolve them.
+- Requires `eaf-base-api>=5.1.0`.
+
 ## 1.8.0 - 2026-12-12
 
 - Browse saved videos by tag with `Account.get_collections()` and `SavedCollection.videos()`.

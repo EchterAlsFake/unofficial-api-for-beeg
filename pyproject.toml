@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "unofficial-api-for-beeg"
-version = "1.8.0"
+version = "1.9.0"
 description = "An asynchronous Python API wrapper and scraper for beeg.com"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -26,7 +26,7 @@ keywords = [
 ]
 
 dependencies = [
-    "eaf-base-api>=4.3.0",
+    "eaf-base-api>=5.1.0",
     "m3u8",
 ]
 

@@ -22,6 +22,7 @@ from base_api import (
 from base_api.modules.config import IteratorConfig
 from base_api.modules.errors import AccessDeniedError, HTTPStatusError, NetworkError
 
+from beeg_api.modules.consts import video_metadata
 from beeg_api.modules.errors import AuthenticationError, NotFound
 
 if TYPE_CHECKING:
@@ -127,8 +128,14 @@ class Creator(BaseMedia):
     def videos(
         self, pages: PageCount = 1, iterator_config: IteratorConfig | None = None, *, start_page: int = 1,
     ) -> ScrapeStream[Video]:
-        path = "tag/videos/" + quote(self.slug.lower(), safe="")
-        return _video_stream(self.core, self.core, path, pages, iterator_config, start_page)
+        return creator_videos(self.core, self.slug, pages, iterator_config, start_page)
+
+
+def creator_videos(
+    core: BaseCore, slug: str, pages: PageCount, iterator_config: IteratorConfig | None, start_page: int,
+) -> ScrapeStream[Video]:
+    path = "tag/videos/" + quote(slug.lower(), safe="")
+    return _video_stream(core, core, path, pages, iterator_config, start_page)
 
 
 @dataclass(slots=True, kw_only=True, repr=False)
@@ -199,9 +206,9 @@ def _video_rows(content: str) -> list[dict]:
                 fields["title"] = records[0]["cd_value"]
             if file.get("fl_duration") is not None:
                 fields["duration"] = file["fl_duration"]
-            facts = row.get("fc_facts") or []
-            if facts and isinstance(facts[0], dict) and facts[0].get("fc_created"):
-                fields["publish_date"] = facts[0]["fc_created"]
+            if records and isinstance(records[0], dict) and records[0].get("id") is not None:
+                fields["video_id"] = records[0]["id"]
+            fields.update(video_metadata(row, str(file_id)))
             videos.append(fields)
         return videos
     except (KeyError, TypeError, ValueError) as error:

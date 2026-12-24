@@ -17,10 +17,11 @@ from dataclasses import dataclass
 from collections.abc import Mapping
 from http.cookiejar import CookieJar
 from typing import ClassVar
-from beeg_api.account import Account, Creator, _load_browser_cookies
+from beeg_api.account import Account, Creator, _load_browser_cookies, creator_slug, creator_videos
 from base_api.modules.type_hints import DownloadReport
-from base_api import BaseCore, DownloadConfigHLS, BaseMedia, media_field
+from base_api import BaseCore, DownloadConfigHLS, BaseMedia, IteratorConfig, ScrapeStream, media_field
 from base_api.modules.static_functions import str_to_bool
+from beeg_api.modules.consts import video_metadata
 from beeg_api.modules.errors import NetworkError, NotFound, UnknownNetworkError, BotDetection, ProxyError, DownloadFailed
 
 
@@ -78,7 +79,7 @@ class Video(BaseMedia):
     title: str | None = media_field("api")
     video_id: int | str | None = media_field("api")
     duration: int | None = media_field("api")
-    m3u8_base_url: str | None = media_field("api")
+    m3u8_base_url: str | None = media_field("playback")
     key: str | None = media_field("api")
     tags: list[str] | None = media_field("api")
     thumbnail: str | None = media_field("api")
@@ -87,7 +88,7 @@ class Video(BaseMedia):
     people: list[str] | None = media_field("api")
     publish_date: str | None = media_field("api")
 
-    loader_methods: ClassVar[dict[str, str]] = {"api": "_load_api"}
+    loader_methods: ClassVar[dict[str, str]] = {"api": "_load_api", "playback": "_load_playback"}
 
     async def _load_api(self) -> dict[str, object]:
         """
@@ -116,61 +117,29 @@ class Video(BaseMedia):
 
         record = data_records[0] if isinstance(data_records[0], dict) else {}
 
-        play_path = await get_html_content(
-            url=f"https://store.externulls.com/video/play_url/{key}",
-            core=self.core,
-            owner=self,
-        )
-        play_path_clean = play_path.strip().lstrip("/") if isinstance(play_path, str) else ""
-
-        # Extract tags and author if present
-        tags_data = json_data.get("tags")
-        tags: list[str] | None = None
-        author: str | None = None
-        owners, people = [], []
-        if isinstance(tags_data, list):
-            tags_list = []
-            for t in tags_data:
-                if isinstance(t, dict):
-                    name = t.get("tg_name")
-                    if name and isinstance(name, str):
-                        clean = re.sub(r"[{}]", "", name).strip()
-                        if clean:
-                            tags_list.append(clean)
-                            if t.get("is_owner"):
-                                owners.append(clean)
-                            if t.get("is_person"):
-                                people.append(clean)
-                        if t.get("is_owner") and not author:
-                            author = clean
-                        elif t.get("is_person") and not author:
-                            author = clean
-            tags = tags_list
-
-        # Extract thumbnail and publish date from fc_facts if present
-        thumbnail: str | None = None
-        publish_date: str | None = None
-        fc_facts = json_data.get("fc_facts")
-        if isinstance(fc_facts, list) and fc_facts:
-            first_fact = fc_facts[0] if isinstance(fc_facts[0], dict) else {}
-            thumbs = first_fact.get("fc_thumbs")
-            offset = thumbs[0] if isinstance(thumbs, list) and thumbs else 0
-            thumbnail = f"https://thumbs.externulls.com/videos/{key}/{offset}.webp"
-            publish_date = first_fact.get("fc_created")
-
         return {
             "title": record.get("cd_value"),
             "video_id": record.get("id"),
             "duration": file_data.get("fl_duration"),
-            "m3u8_base_url": f"https://video.beeg.com/{play_path_clean}" if play_path_clean else None,
             "key": key,
-            "tags": tags,
-            "thumbnail": thumbnail,
-            "author": author,
-            "owners": owners,
-            "people": people,
-            "publish_date": publish_date,
+            "author": None,
+            "tags": None,
+            "people": [],
+            "owners": [],
+            "thumbnail": None,
+            "publish_date": None,
+            **video_metadata(json_data, key),
         }
+
+    async def _load_playback(self) -> dict[str, object]:
+        key = extract_key(self.url)
+        path = await get_html_content(
+            url=f"https://store.externulls.com/video/play_url/{key}",
+            core=self.core,
+            owner=self,
+        )
+        path = path.strip().lstrip("/")
+        return {"m3u8_base_url": f"https://video.beeg.com/{path}" if path else None}
 
     @download_errors(DownloadFailed)
     async def download(self, configuration: DownloadConfigHLS) -> bool | DownloadReport:
@@ -190,6 +159,13 @@ class Client:
         self.account = Account(self.core, cookies)
         return self.account
 
+    def creator_videos(
+        self, url: str, pages: int | str = 1, iterator_config: IteratorConfig | None = None,
+        *, start_page: int = 1,
+    ) -> ScrapeStream[Video]:
+        """List public videos from a validated creator slug without loading a profile."""
+        return creator_videos(self.core, creator_slug(url), pages, iterator_config, start_page)
+
     async def get_creator(self, url: str) -> Creator:
         """Resolve a public Beeg creator page without using account credentials."""
         return await Creator.from_url(self.core, url)
@@ -206,10 +182,12 @@ class Client:
         cookies = await asyncio.to_thread(_load_browser_cookies, browser)
         return await self.login(cookies)
 
-    async def get_video(self, url: str, load_api: bool = True):
+    async def get_video(self, url: str, load_api: bool = True, *, load_playback: bool = True):
         video = Video(url=url, core=self.core)
         if load_api:
             await video.load_sources("api")
+            if load_playback:
+                await video.load_sources("playback")
         return video
 
 
